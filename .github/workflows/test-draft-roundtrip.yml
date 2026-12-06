@@ -1,0 +1,27 @@
+name: Verify draft release attachment
+on:
+  push:
+    branches: [qa/draft-roundtrip-20261206]
+    paths: ['.github/workflows/test-draft-roundtrip.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify temporary draft attachment and remove the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="ci-draft-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s\n' "Athlys distribution check ${GITHUB_RUN_ID}" > probe.txt
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Temporary CI test" --notes "Synthetic test file only."
+          trap 'gh release delete "$tag" --yes' EXIT
+          gh release upload "$tag" probe.txt
+          mkdir recovered
+          gh release download "$tag" -p probe.txt -D recovered
+          expected=$(sha256sum probe.txt | cut -d' ' -f1)
+          printf '%s  recovered/probe.txt\n' "$expected" | sha256sum -c -
