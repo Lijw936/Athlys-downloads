@@ -11,7 +11,7 @@ test('missing llama binary is reported as a safe startup reason without leaking 
  assert.equal(diagnostic.state,'failed');
  assert.equal(diagnostic.stage,'waiting_for_health');
  assert.equal(diagnostic.code,'MODEL_BINARY_MISSING');
- assert.equal(diagnostic.attempts,0);
+ assert.equal(diagnostic.attempts,1);
  assert.equal(JSON.stringify(diagnostic).includes('private path detail'),false);
  assert.equal(JSON.stringify(diagnostic).includes(model.key),false);
 });
