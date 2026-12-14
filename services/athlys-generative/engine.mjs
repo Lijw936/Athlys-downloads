@@ -16,7 +16,7 @@ export function sourceUnits(program,text){
 const provenance={model:MODEL,execution:'external_server',action_executed:false,requires_coach_review:true};
 export class GenerativeEngine{
  constructor(model){this.accepting=false;this.model=model;this.jobs=new Map();this.active=false;this.canary=null;}
- health(){return {mode:this.accepting&&this.model.ready?'external_lm':'external_reference_fallback',generative_lm:this.accepting&&this.model.ready,model:MODEL,model_status:this.accepting&&this.model.ready?'ready':'unavailable',canary:this.canary,peak_combined_memory_kib:this.model.peakCombinedKiB||0,tasks:['chat','program_parse','rpe_explain'],scientific_models_promoted:false};}
+ health(){return {mode:this.accepting&&this.model.ready?'external_lm':'external_reference_fallback',generative_lm:this.accepting&&this.model.ready,model:MODEL,model_status:this.accepting&&this.model.ready?'ready':'unavailable',canary:this.canary,peak_combined_memory_kib:this.model.peakCombinedKiB||0,tasks:['chat','program_parse','rpe_explain'],scientific_models_promoted:false,startup_diagnostics:this.model.diagnostics?.()||null};}
  validate(task,text,role){
   if(!['chat','program_parse','rpe_explain'].includes(task)||typeof text!=='string'||!text.trim()||text.length>(task==='program_parse'?20000:4000))throw Error('INVALID_INPUT');
   assertAnonymousText(text);
