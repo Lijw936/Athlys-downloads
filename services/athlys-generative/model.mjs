@@ -27,7 +27,7 @@ export class LocalModel{
   this.failStartup('MODEL_HEALTH_TIMEOUT');this.close();throw Error('MODEL_HEALTH_TIMEOUT');
  }
  async memory(){
-  let child=0;try{const s=await readFile('/proc/'+this.process.pid+'/status','utf8');child=Number(/^VmRSS:\\s+(\\d+)/m.exec(s)?.[1]||0);}catch{}
+  let child=0;try{const s=await readFile('/proc/'+this.process.pid+'/status','utf8');child=Number(/^VmRSS:\s+(\d+)/m.exec(s)?.[1]||0);}catch{}
   const combined=child+Math.ceil(process.memoryUsage().rss/1024);this.peakCombinedKiB=Math.max(this.peakCombinedKiB,combined);
   // Reserve 24 MiB below the free plan's 512 MiB; fail closed under memory pressure.
   if(combined>488*1024){this.failStartup('MODEL_MEMORY_BUDGET');this.close();throw Error('MODEL_MEMORY_BUDGET');}
@@ -41,7 +41,7 @@ export class LocalModel{
   const r=await this.fetchImpl(this.base+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.key},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});
   if(!r.ok)throw Error(r.status===400?'MODEL_CONTEXT_LIMIT':'MODEL_UNAVAILABLE');
   const j=await r.json();await this.memory();const value=j.choices?.[0]?.message?.content;
-  if(typeof value!=='string'||j.choices[0].finish_reason!=='stop'||value.length>2200||/<\\/?think>/.test(value))throw Error('MODEL_INCOMPLETE_OUTPUT');
+  if(typeof value!=='string'||j.choices[0].finish_reason!=='stop'||value.length>2200||/<\/?think>/.test(value))throw Error('MODEL_INCOMPLETE_OUTPUT');
   if(!schema)return value.trim();
   try{return JSON.parse(value);}catch{throw Error('MODEL_INVALID_JSON');}
  }
