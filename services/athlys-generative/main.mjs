@@ -9,8 +9,10 @@ if(process.env.ATHLYS_MODEL_USAGE==='research_trial'&&process.env.ATHLYS_FREE_ON
   console.info(JSON.stringify({event:'athlys_model_startup',state:'ready',diagnostics:model.diagnostics(),canary:{passed:canary.passed,implicit_intensity_passed:canary.implicit_intensity_passed,projection_narrative_passed:canary.projection_narrative_passed}}));
  }).catch(error=>{
   engine.accepting=false;
+  const code=model.diagnostics().code||(['MODEL_CANARY_FAILED','NARRATIVE_REJECTED'].includes(error?.message)?error.message:'MODEL_SELF_TEST_FAILED');
+  if(model.diagnostics().state==='ready'){model.startup.stage='canary';model.failStartup(code);}
   const diagnostics=model.diagnostics();
-  console.warn(JSON.stringify({event:'athlys_model_startup',state:'fallback',code:diagnostics.code||(['MODEL_CANARY_FAILED','NARRATIVE_REJECTED'].includes(error?.message)?error.message:'MODEL_SELF_TEST_FAILED'),diagnostics}));
+  console.warn(JSON.stringify({event:'athlys_model_startup',state:'fallback',code,diagnostics}));
   model.close();
  });
 }
