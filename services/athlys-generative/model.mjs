@@ -14,13 +14,13 @@ export class LocalModel{
   const binary=path.join(this.root,'.athlys-runtime/llama-b12420/llama-server'),model=path.join(this.root,'.athlys-model/model.gguf');
   const args=['-m',model,'-c','1024','-b','8','-ub','4','-t','1','-tb','1','-np','1','--no-warmup','--no-repack','--cache-ram','0','--no-cache-prompt','--ctx-checkpoints','0','--reasoning','off','--no-context-shift','--host','127.0.0.1','--port','8191','--api-key',this.key];
   try{this.process=this.spawnImpl(binary,args,{stdio:'ignore'});}catch(error){this.failStartup(safeProcessCode(error?.code));throw Error(this.startup.code);}
-  this.process.on('error',error=>{if(this.startup.state==='starting'){this.failStartup(safeProcessCode(error?.code));}});
-  this.process.on('exit',(code,signal)=>{this.ready=false;this.startup.exit_code=Number.isInteger(code)?code:null;this.startup.signal=typeof signal==='string'?signal:null;if(this.startup.state==='starting')this.failStartup('MODEL_PROCESS_EXITED');});
+  this.process.on('error',error=>{if(['starting','ready'].includes(this.startup.state)){this.failStartup(safeProcessCode(error?.code));}});
+  this.process.on('exit',(code,signal)=>{this.ready=false;this.startup.exit_code=Number.isInteger(code)?code:null;this.startup.signal=typeof signal==='string'?signal:null;if(['starting','ready'].includes(this.startup.state))this.failStartup('MODEL_PROCESS_EXITED');});
   this.startup.stage='waiting_for_health';
   for(let attempt=0;attempt<240;attempt++){
    if(this.startup.state==='failed'||this.process.exitCode!==null)throw Error(this.startup.code||'MODEL_PROCESS_EXITED');
    this.startup.attempts=attempt+1;
-   try{const r=await this.fetchImpl(this.base+'/health',{headers:{Authorization:'Bearer '+this.key},signal:AbortSignal.timeout(1500)});this.startup.last_http_status=r.status;if(r.ok){this.ready=true;await this.memory();this.startup={...this.startup,state:'ready',stage:'ready',code:null,elapsed_ms:Math.max(0,this.now()-this.startAt)};this.memoryMonitor=setInterval(()=>this.memory().catch(()=>{}),1000);this.memoryMonitor.unref();return this.diagnostics();}}
+   try{const r=await this.fetchImpl(this.base+'/health',{headers:{Authorization:'Bearer '+this.key},signal:AbortSignal.timeout(1500)});if(this.startup.state==='failed'||this.process.exitCode!==null)throw Error(this.startup.code||'MODEL_PROCESS_EXITED');this.startup.last_http_status=r.status;if(r.ok){this.ready=true;await this.memory();this.startup={...this.startup,state:'ready',stage:'ready',code:null,elapsed_ms:Math.max(0,this.now()-this.startAt)};this.memoryMonitor=setInterval(()=>this.memory().catch(()=>{}),1000);this.memoryMonitor.unref();return this.diagnostics();}}
    catch(error){if(this.startup.state==='failed')throw Error(this.startup.code);if(error?.message==='MODEL_MEMORY_BUDGET')throw error;}
    await delay(500);
   }
